@@ -1,133 +1,55 @@
-# E-Commerce Customer Churn Prediction & Retention Intelligence System
+# E-Commerce Customer Churn Prediction
 
-## 1. Project Overview
+Predicts whether an online shopping customer is likely to leave, so a retention team can act early. It covers the full path from raw data to a tested prediction API.
 
-The E-Commerce Customer Churn Prediction & Retention Intelligence System is an end-to-end Machine Learning project designed to predict whether an e-commerce customer is likely to churn.
+Built with Python, Pandas, Scikit-learn, FastAPI, Pydantic and Docker.
 
-The system analyzes customer behavior, ordering activity, satisfaction, complaints, payment preferences, app usage, and other customer characteristics to identify potential churn risk.
+## Data
 
-The project covers the complete Machine Learning lifecycle:
+The [E-commerce Customer Churn dataset](https://www.kaggle.com/datasets/ankitverma2010/ecommerce-customer-churn-analysis-and-prediction) from Kaggle: 5,630 customers and 20 columns, of whom 16.8% churned.
 
-Business Understanding → Data Collection → Data Understanding → Data Cleaning → Exploratory Data Analysis → Business Insights → Feature Engineering → Machine Learning → Model Evaluation → Hyperparameter Tuning → Model Interpretation → FastAPI → Testing → Docker Deployment
+## Results
 
----
+Scores on a 20% test split, from `data/processed/model_comparison.csv`:
 
-## 2. Business Problem
+| Model | Accuracy | Precision | Recall | F1 | ROC-AUC |
+|---|---|---|---|---|---|
+| Logistic Regression | 88.9% | 73.0% | 54.2% | 62.2% | 0.890 |
+| Decision Tree | 96.7% | 89.2% | 91.6% | 90.4% | 0.947 |
+| Random Forest | 97.1% | 98.8% | 83.7% | 90.6% | 0.999 |
+| Gradient Boosting | 92.0% | 82.5% | 66.8% | 73.8% | 0.945 |
 
-Customer churn occurs when customers stop purchasing from an e-commerce company and become inactive.
+Random Forest was then tuned with randomized search. How long a customer has been with the company (tenure) was the most important feature.
 
-Customer acquisition can be expensive, so identifying customers who may be at risk of churn can help the retention team take preventive actions.
+**These scores are probably optimistic.** The dataset repeats some customers under different IDs: 194 of the 1,126 test rows also appear in the training data. Removing duplicates before splitting is the next improvement.
 
-### Objective
+## Project layout
 
-The objective of this project is to develop a Machine Learning classification system that predicts whether a customer is likely to churn based on customer characteristics and behavioral information.
+| Folder | Contents |
+|---|---|
+| `notebooks/` | Data understanding, cleaning, exploration and model experiments |
+| `src/` | Feature engineering, training, evaluation and prediction |
+| `api/` | FastAPI app with input checks |
+| `artifacts/` | Saved model pipelines |
+| `tests/` | API tests, including invalid input |
 
-### Target Variable
+## Run the API
 
-```text
-Churn = 0 → Active Customer
-Churn = 1 → Churned Customer
-```
-
----
-
-## 3. Project Goals
-
-- Understand customer churn behavior.
-- Identify patterns associated with customer churn.
-- Clean and prepare customer data.
-- Perform exploratory data analysis.
-- Generate meaningful business insights.
-- Engineer useful customer behavior features.
-- Train multiple Machine Learning classification models.
-- Compare model performance using multiple evaluation metrics.
-- Perform hyperparameter tuning.
-- Interpret important churn-related features.
-- Build a production-oriented Machine Learning pipeline.
-- Expose predictions through FastAPI.
-- Validate API inputs using Pydantic.
-- Test the API.
-- Containerize the application using Docker.
-
----
-
-## 4. Dataset
-
-### Dataset Name
-
-Ecommerce Customer Churn Analysis and Prediction
-
-### Dataset Source
-
-Kaggle
-
-### Dataset File
-
-```text
-data/raw/E Commerce Dataset.xlsx
-```
-
-### Dataset File
-
-```text
-data/raw/E Commerce Dataset.xlsx
-```
-
-Then copy-paste **everything below this point** as one block:
-
-### Dataset Size
-
-```text
-Rows    : 5,630
-Columns : 20
-```
+With Docker:
 
 ```
-
-Then copy-paste **everything below this point** as one block:
-
-Churn
-
-Churn = 0 → Active Customer
-Churn = 1 → Churned Customer
+docker build -t churn-api .
+docker run -p 8000:8000 churn-api
 ```
 
-ecommerce-churn-prediction/
-│
-├── data/
-│ ├── raw/
-│ │ └── E Commerce Dataset.xlsx
-│ │
-│ └── processed/
-│ ├── ecommerce_churn_cleaned.csv
-│ ├── model_comparison.csv
-│ └── feature_importance.csv
-│
-├── notebooks/
-│ ├── 01_data_understanding.ipynb
-│ ├── 02_data_cleaning.ipynb
-│ ├── 03_eda.ipynb
-│ └── 05_model_experiments.ipynb
-│
-├── src/
-│ ├── data_processing.py
-│ ├── feature_engineering.py
-│ ├── train.py
-│ ├── evaluate.py
-│ └── predict.py
-│
-├── api/
-│ ├── main.py
-│ └── schemas.py
-│
-├── artifacts/
-│ └── churn_pipeline.joblib
-│
-├── tests/
-│ └── test_api.py
-│
-├── requirements.txt
-├── Dockerfile
-├── .dockerignore
-├── README.md
-└── .gitignore
+Without Docker (Python 3.13):
+
+```
+pip install -r requirements.txt
+cd api
+uvicorn main:app
+```
+
+Then open http://localhost:8000/docs. `POST /predict` returns a prediction for one customer, and `GET /health` shows whether the model loaded.
+
+To train the models again, run `python src/train.py` from the project folder.
